@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Speed Reader</title>
+<style>
+  :root {
+    --bg: #0e1014;
+    --panel: #161a21;
+    --panel-2: #1d222c;
+    --text: #e7eaf0;
+    --muted: #8b93a7;
+    --border: #272d39;
+    --accent: #4c8dff;
+    --accent-soft: rgba(76, 141, 255, 0.16);
+    --pivot: #ff5a5a;
+    --hl-bg: rgba(76, 141, 255, 0.22);
+    --hl-border: rgba(76, 141, 255, 0.55);
+    --read: 0.42;
+    --shadow: 0 10px 40px rgba(0,0,0,0.35);
+  }
+  [data-theme="light"] {
+    --bg: #f3f5f8;
+    --panel: #ffffff;
+    --panel-2: #f0f2f6;
+    --text: #1b1f27;
+    --muted: #6b7280;
+    --border: #e2e6ee;
+    --accent: #2d6cdf;
+    --accent-soft: rgba(45, 108, 223, 0.12);
+    --pivot: #e03131;
+    --hl-bg: rgba(45, 108, 223, 0.16);
+    --hl-border: rgba(45, 108, 223, 0.5);
+    --read: 0.4;
+    --shadow: 0 10px 36px rgba(20,30,60,0.12);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.5;
+  }
+  .wrap {
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 22px 20px 60px;
+  }
+
+  /* ---------- Header ---------- */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 22px;
+  }
+  .brand { display: flex; align-items: center; gap: 11px; }
+  .brand .logo {
+    width: 34px; height: 34px; border-radius: 9px;
+    background: linear-gradient(135deg, var(--accent), #8a5cff);
+    display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 18px;
+    box-shadow: var(--shadow);
+  }
+  .brand h1 { font-size: 19px; margin: 0; font-weight: 700; letter-spacing: -0.2px; }
+  .brand p { margin: 0; font-size: 12.5px; color: var(--muted); }
+  .icon-btn {
+    background: var(--panel); border: 1px solid var(--border); color: var(--text);
+    border-radius: 10px; padding: 9px 12px; cursor: pointer; font-size: 13px; font-weight: 600;
+    transition: background .15s, border-color .15s;
+  }
+  .icon-btn:hover { background: var(--panel-2); border-color: var(--accent); }
+
+  /* ---------- Cards ---------- */
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    box-shadow: var(--shadow);
+  }
+  .hidden { display: none !important; }
+
+  /* ---------- Setup screen ---------- */
+  label.field-label { display:block; font-size: 13px; color: var(--muted); margin-bottom: 8px; font-weight: 600; }
+  textarea#input {
+    width: 100%; min-height: 240px; resize: vertical;
+    background: var(--panel-2); color: var(--text);
+    border: 1px solid var(--border); border-radius: 12px;
+    padding: 14px 15px; font-size: 15px; line-height: 1.6;
+    font-family: inherit;
+  }
+  textarea#input:focus { outline: none; border-color: var(--accent); }
+  textarea#input::placeholder { color: var(--muted); }
+
+  .setup-meta {
+    display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center;
+    margin: 12px 2px 4px; font-size: 13px; color: var(--muted);
+  }
+  .setup-meta b { color: var(--text); font-variant-numeric: tabular-nums; }
+  .meta-actions { margin-left: auto; display: flex; gap: 8px; }
+  .link-btn {
+    background: none; border: none; color: var(--accent); cursor: pointer;
+    font-size: 13px; font-weight: 600; padding: 2px 4px;
+  }
+  .link-btn:hover { text-decoration: underline; }
+
+  /* ---------- Controls grid ---------- */
+  .controls {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 18px;
+    margin-top: 20px;
+  }
+  @media (max-width: 640px) { .controls { grid-template-columns: 1fr; } }
+  .control-block {
+    background: var(--panel-2); border: 1px solid var(--border);
+    border-radius: 12px; padding: 14px 16px;
+  }
+  .control-head { display:flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
+  .control-head .ttl { font-size: 13px; font-weight: 700; color: var(--text); }
+  .control-head .val { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .control-head .val b { color: var(--accent); font-size: 16px; }
+
+  input[type=range] {
+    -webkit-appearance: none; appearance: none; width: 100%; height: 6px;
+    background: var(--border); border-radius: 999px; outline: none; margin: 6px 0 12px;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none; width: 20px; height: 20px; border-radius: 50%;
+    background: var(--accent); cursor: pointer; border: 3px solid var(--panel); box-shadow: 0 1px 4px rgba(0,0,0,.3);
+  }
+  input[type=range]::-moz-range-thumb {
+    width: 18px; height: 18px; border-radius: 50%; background: var(--accent); cursor: pointer; border: 3px solid var(--panel);
+  }
+  .presets { display: flex; flex-wrap: wrap; gap: 7px; }
+  .chip {
+    background: var(--panel); border: 1px solid var(--border); color: var(--muted);
+    border-radius: 999px; padding: 5px 13px; font-size: 12.5px; cursor: pointer; font-weight: 600;
+    transition: all .12s;
+  }
+  .chip:hover { border-color: var(--accent); color: var(--text); }
+  .chip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  .toggle-row { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+  .switch { position: relative; width: 42px; height: 24px; flex: none; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider-tog {
+    position: absolute; inset: 0; background: var(--border); border-radius: 999px; cursor: pointer; transition: .2s;
+  }
+  .slider-tog:before {
+    content: ""; position: absolute; height: 18px; width: 18px; left: 3px; top: 3px;
+    background: #fff; border-radius: 50%; transition: .2s;
+  }
+  .switch input:checked + .slider-tog { background: var(--accent); }
+  .switch input:checked + .slider-tog:before { transform: translateX(18px); }
+  .toggle-row .tog-text small { display:block; color: var(--muted); font-size: 11.5px; }
+
+  .btn-primary {
+    margin-top: 20px; width: 100%; padding: 15px; font-size: 16px; font-weight: 700;
+    background: var(--accent); color: #fff; border: none; border-radius: 12px; cursor: pointer;
+    transition: filter .15s; letter-spacing: .2px;
+  }
+  .btn-primary:hover { filter: brightness(1.08); }
+  .btn-primary:disabled { opacity: .5; cursor: not-allowed; }
+
+  /* ---------- Reader screen ---------- */
+  .reader-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .reader-top .stat { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .reader-top .stat b { color: var(--text); }
+
+  .stage-card { padding: 0; overflow: hidden; }
+  .stage {
+    position: relative;
+    height: 200px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--panel);
+    padding: 0 24px;
+  }
+  /* ORP guide ticks aligned to the pivot letter (centered) */
+  .stage:before, .stage:after {
+    content: ""; position: absolute; left: 50%; transform: translateX(-50%);
+    width: 2px; background: var(--accent); opacity: .5;
+  }
+  .stage:before { top: 26px; height: 22px; }
+  .stage:after  { bottom: 26px; height: 22px; }
+  .stage .guide-line { position:absolute; left:0; right:0; height:1px; background: var(--border); }
+  .stage .guide-line.top { top: 48px; }
+  .stage .guide-line.bot { bottom: 48px; }
+
+  .word-display {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: baseline;
+    width: 100%;
+    font-size: clamp(34px, 7vw, 62px); font-weight: 600; letter-spacing: -0.5px; white-space: nowrap;
+  }
+  .w-before { grid-column: 1; justify-self: end; }
+  .w-pivot  { grid-column: 2; color: var(--pivot); }
+  .w-after  { grid-column: 3; justify-self: start; }
+  .w-plain  { grid-column: 1 / -1; justify-self: center; text-align:center; }
+  .stage.done .word-display { font-size: clamp(20px,4vw,30px); color: var(--muted); font-weight:600; }
+
+  /* progress bar */
+  .progress {
+    height: 8px; background: var(--panel-2); position: relative; cursor: pointer;
+    border-top: 1px solid var(--border);
+  }
+  .progress .fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); width: 0%; }
+  .progress .knob {
+    position: absolute; top: 50%; width: 14px; height: 14px; border-radius: 50%;
+    background: #fff; border: 2px solid var(--accent); transform: translate(-50%, -50%); left: 0%;
+    box-shadow: 0 1px 4px rgba(0,0,0,.3);
+  }
+
+  /* transport controls */
+  .transport { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 16px; background: var(--panel); }
+  .t-btn {
+    background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
+    width: 46px; height: 46px; border-radius: 12px; cursor: pointer; font-size: 17px;
+    display: grid; place-items: center; transition: all .12s;
+  }
+  .t-btn:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .t-btn.play { width: 60px; height: 60px; background: var(--accent); border-color: var(--accent); color: #fff; font-size: 22px; }
+  .t-btn.play:hover { filter: brightness(1.08); background: var(--accent); }
+  .speed-mini { display:flex; align-items:center; gap:6px; margin-left: 8px; }
+  .speed-mini .sp-val { font-size: 13px; color: var(--muted); min-width: 64px; text-align:center; font-variant-numeric: tabular-nums;}
+  .speed-mini .sp-val b { color: var(--text); }
+
+  /* full text view */
+  .fulltext-wrap { margin-top: 18px; }
+  .fulltext-head { display:flex; justify-content: space-between; align-items:center; margin-bottom: 10px; }
+  .fulltext-head .ttl { font-size: 14px; font-weight: 700; }
+  .fulltext-head .hint { font-size: 12px; color: var(--muted); }
+  .fulltext {
+    position: relative;
+    max-height: 320px; overflow-y: auto;
+    background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px;
+    padding: 18px 20px; font-size: 16px; line-height: 1.95;
+    white-space: pre-wrap; word-break: break-word;
+    scroll-behavior: smooth;
+  }
+  .fulltext .word { border-radius: 5px; padding: 1px 1px; cursor: pointer; transition: opacity .2s; }
+  .fulltext .word:hover { background: var(--accent-soft); }
+  .fulltext .word.read { opacity: var(--read); }
+  .fulltext .word.current {
+    background: var(--hl-bg); box-shadow: inset 0 0 0 1.5px var(--hl-border);
+    opacity: 1; font-weight: 600; padding: 2px 3px;
+  }
+  .kbd-help { margin-top: 14px; font-size: 12px; color: var(--muted); text-align:center; }
+  .kbd-help kbd {
+    background: var(--panel-2); border: 1px solid var(--border); border-radius: 5px;
+    padding: 1px 6px; font-family: inherit; font-size: 11px; color: var(--text);
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <div class="logo">⚡</div>
+      <div>
+        <h1>Speed Reader</h1>
+        <p>Paste text, set your pace, never lose your place</p>
+      </div>
+    </div>
+    <button class="icon-btn" id="themeBtn">🌙 Theme</button>
+  </header>
+
+  <!-- ============ SETUP ============ -->
+  <section id="setup" class="card">
+    <label class="field-label" for="input">Paste your text</label>
+    <textarea id="input" placeholder="Paste any article, chapter, email or document here…"></textarea>
+
+    <div class="setup-meta">
+      <span><b id="wordCount">0</b> words</span>
+      <span>·</span>
+      <span>~<b id="estTime">0:00</b> at <b id="estWpm">300</b> wpm</span>
+      <span class="meta-actions">
+        <button class="link-btn" id="pasteBtn">📋 Paste from clipboard</button>
+        <button class="link-btn" id="sampleBtn">Try a sample</button>
+        <button class="link-btn" id="clearBtn">Clear</button>
+      </span>
+    </div>
+
+    <div class="controls">
+      <div class="control-block">
+        <div class="control-head">
+          <span class="ttl">Reading speed</span>
+          <span class="val"><b id="wpmLabel">300</b> wpm</span>
+        </div>
+        <input type="range" id="wpm" min="100" max="900" step="10" value="300">
+        <div class="presets" id="wpmPresets">
+          <button class="chip" data-wpm="200">200 · easy</button>
+          <button class="chip active" data-wpm="300">300 · normal</button>
+          <button class="chip" data-wpm="450">450 · fast</button>
+          <button class="chip" data-wpm="600">600 · turbo</button>
+        </div>
+      </div>
+
+      <div class="control-block">
+        <div class="control-head">
+          <span class="ttl">Words per flash</span>
+          <span class="val"><b id="chunkLabel">1</b></span>
+        </div>
+        <input type="range" id="chunk" min="1" max="4" step="1" value="1">
+        <div class="toggle-row" style="margin-top:14px;">
+          <label class="switch">
+            <input type="checkbox" id="smart" checked>
+            <span class="slider-tog"></span>
+          </label>
+          <div class="tog-text">
+            Smart pacing
+            <small>Pause a bit longer on commas &amp; periods</small>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn-primary" id="startBtn">▶  Start reading</button>
+  </section>
+
+  <!-- ============ READER ============ -->
+  <section id="reader" class="hidden">
+    <div class="reader-top">
+      <button class="icon-btn" id="editBtn">← Edit text</button>
+      <div class="stat">word <b id="posNow">0</b> / <span id="posTotal">0</span> · <b id="posPct">0%</b> · <b id="posLeft">0:00</b> left</div>
+    </div>
+
+    <div class="card stage-card">
+      <div class="stage" id="stage">
+        <div class="guide-line top"></div>
+        <div class="guide-line bot"></div>
+        <div class="word-display" id="wordDisplay"><span class="w-plain">Ready</span></div>
+      </div>
+
+      <div class="progress" id="progress">
+        <div class="fill" id="progFill"></div>
+        <div class="knob" id="progKnob"></div>
+      </div>
+
+      <div class="transport">
+        <button class="t-btn" id="restartBtn" title="Restart (R)">⏮</button>
+        <button class="t-btn" id="backBtn" title="Back (←)">◀</button>
+        <button class="t-btn play" id="playBtn" title="Play / Pause (Space)">▶</button>
+        <button class="t-btn" id="fwdBtn" title="Forward (→)">▶</button>
+        <div class="speed-mini">
+          <button class="t-btn" id="slowBtn" title="Slower (↓)" style="width:38px;height:38px;font-size:14px;">−</button>
+          <span class="sp-val"><b id="spVal">300</b> wpm</span>
+          <button class="t-btn" id="fastBtn" title="Faster (↑)" style="width:38px;height:38px;font-size:14px;">+</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="fulltext-wrap">
+      <div class="fulltext-head">
+        <span class="ttl">Full text · your place is highlighted</span>
+        <span class="hint">Click any word to jump there</span>
+      </div>
+      <div class="fulltext" id="fulltext"></div>
+    </div>
+
+    <div class="kbd-help">
+      <kbd>Space</kbd> play/pause · <kbd>←</kbd> <kbd>→</kbd> step · <kbd>↑</kbd> <kbd>↓</kbd> speed · <kbd>R</kbd> restart · <kbd>Esc</kbd> edit
+    </div>
+  </section>
+
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  // ---------- element refs ----------
+  const $ = (id) => document.getElementById(id);
+  const setup = $("setup"), reader = $("reader");
+  const input = $("input");
+  const wpmSlider = $("wpm"), chunkSlider = $("chunk"), smartToggle = $("smart");
+  const stage = $("stage"), wordDisplay = $("wordDisplay"), fulltext = $("fulltext");
+  const progFill = $("progFill"), progKnob = $("progKnob"), progress = $("progress");
+  const playBtn = $("playBtn");
+
+  // ---------- state ----------
+  let tokens = [];        // [{word, start, end}]
+  let spanEls = [];       // the .word spans in order
+  let rawText = "";
+  let idx = 0;            // index of current word (start of current chunk)
+  let playing = false;
+  let timer = null;
+  let readUpTo = 0;       // spans with i < readUpTo are marked .read
+  let curStart = 0, curEnd = 0; // span range currently marked .current
+
+  const settings = {
+    wpm: 300,
+    chunk: 1,
+    smart: true,
+    theme: "dark",
+  };
+
+  // ---------- persistence ----------
+  function saveSettings() {
+    try {
+      localStorage.setItem("sr_settings", JSON.stringify(settings));
+    } catch (e) {}
+  }
+  function saveText() {
+    try { localStorage.setItem("sr_text", input.value); } catch (e) {}
+  }
+  function loadState() {
+    try {
+      const s = JSON.parse(localStorage.getItem("sr_settings") || "{}");
+      Object.assign(settings, s);
+      const t = localStorage.getItem("sr_text");
+      if (t) input.value = t;
+    } catch (e) {}
+    document.documentElement.setAttribute("data-theme", settings.theme);
+    $("themeBtn").textContent = settings.theme === "dark" ? "🌙 Theme" : "☀️ Theme";
+    wpmSlider.value = settings.wpm;
+    chunkSlider.value = settings.chunk;
+    smartToggle.checked = settings.smart;
+    syncWpmUI();
+    syncChunkUI();
+  }
+
+  // ---------- helpers ----------
+  function escapeHtml(s) {
+    return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+  function fmtTime(totalSec) {
+    totalSec = Math.max(0, Math.round(totalSec));
+    const m = Math.floor(totalSec / 60), s = totalSec % 60;
+    return m + ":" + String(s).padStart(2, "0");
+  }
+  function tokenize(text) {
+    const out = [];
+    const re = /\S+/g;
+    let m;
+    while ((m = re.exec(text)) !== null) {
+      out.push({ word: m[0], start: m.index, end: m.index + m[0].length });
+    }
+    return out;
+  }
+  // Optimal Recognition Point: which letter to center / color
+  function orp(word) {
+    const n = word.replace(/[^A-Za-z0-9À-ÿ]/g, "").length || word.length;
+    if (n <= 1) return 0;
+    if (n <= 5) return 1;
+    if (n <= 9) return 2;
+    if (n <= 13) return 3;
+    return 4;
+  }
+
+  // ---------- setup screen logic ----------
+  function updateSetupMeta() {
+    const n = tokenize(input.value).length;
+    $("wordCount").textContent = n.toLocaleString();
+    const mins = n / settings.wpm;
+    $("estTime").textContent = fmtTime(mins * 60);
+    $("estWpm").textContent = settings.wpm;
+    $("startBtn").disabled = n === 0;
+  }
+  function syncWpmUI() {
+    $("wpmLabel").textContent = settings.wpm;
+    $("spVal").textContent = settings.wpm;
+    $("estWpm").textContent = settings.wpm;
+    // highlight matching preset chip
+    document.querySelectorAll("#wpmPresets .chip").forEach((c) => {
+      c.classList.toggle("active", Number(c.dataset.wpm) === settings.wpm);
+    });
+  }
+  function syncChunkUI() {
+    $("chunkLabel").textContent = settings.chunk;
+  }
+
+  wpmSlider.addEventListener("input", () => {
+    settings.wpm = Number(wpmSlider.value);
+    syncWpmUI(); updateSetupMeta(); saveSettings();
+  });
+  chunkSlider.addEventListener("input", () => {
+    settings.chunk = Number(chunkSlider.value);
+    syncChunkUI(); saveSettings();
+  });
+  smartToggle.addEventListener("change", () => {
+    settings.smart = smartToggle.checked; saveSettings();
+  });
+  document.querySelectorAll("#wpmPresets .chip").forEach((c) => {
+    c.addEventListener("click", () => {
+      settings.wpm = Number(c.dataset.wpm);
+      wpmSlider.value = settings.wpm;
+      syncWpmUI(); updateSetupMeta(); saveSettings();
+    });
+  });
+  input.addEventListener("input", () => { updateSetupMeta(); saveText(); });
+
+  $("themeBtn").addEventListener("click", () => {
+    settings.theme = settings.theme === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", settings.theme);
+    $("themeBtn").textContent = settings.theme === "dark" ? "🌙 Theme" : "☀️ Theme";
+    saveSettings();
+  });
+
+  $("pasteBtn").addEventListener("click", async () => {
+    try {
+      const t = await navigator.clipboard.readText();
+      if (t) { input.value = t; updateSetupMeta(); saveText(); input.focus(); }
+    } catch (e) {
+      alert("Couldn't read the clipboard automatically. Just click the box and press " +
+            (navigator.platform.indexOf("Mac") >= 0 ? "Cmd+V" : "Ctrl+V") + " to paste.");
+    }
+  });
+  $("clearBtn").addEventListener("click", () => {
+    input.value = ""; updateSetupMeta(); saveText(); input.focus();
+  });
+  $("sampleBtn").addEventListener("click", () => {
+    input.value = SAMPLE; updateSetupMeta(); saveText();
+  });
+
+  // ---------- start / build reader ----------
+  $("startBtn").addEventListener("click", startReading);
+
+  function startReading() {
+    rawText = input.value;
+    tokens = tokenize(rawText);
+    if (!tokens.length) return;
+    buildFullText();
+    idx = 0; readUpTo = 0; curStart = 0; curEnd = 0;
+    setup.classList.add("hidden");
+    reader.classList.remove("hidden");
+    $("posTotal").textContent = tokens.length.toLocaleString();
+    $("spVal").textContent = settings.wpm;
+    stage.classList.remove("done");
+    paint();
+    // small delay then auto-play
+    play();
+  }
+
+  function buildFullText() {
+    let html = "";
+    let cursor = 0;
+    for (let i = 0; i < tokens.length; i++) {
+      const t = tokens[i];
+      html += escapeHtml(rawText.slice(cursor, t.start)); // preserve spacing/newlines
+      html += '<span class="word" data-i="' + i + '">' + escapeHtml(t.word) + "</span>";
+      cursor = t.end;
+    }
+    html += escapeHtml(rawText.slice(cursor));
+    fulltext.innerHTML = html;
+    spanEls = Array.prototype.slice.call(fulltext.querySelectorAll(".word"));
+  }
+
+  // ---------- the RSVP word render ----------
+  function renderStage() {
+    if (idx >= tokens.length) {
+      stage.classList.add("done");
+      wordDisplay.innerHTML = '<span class="w-plain">✓ Done · ' +
+        tokens.length.toLocaleString() + ' words</span>';
+      return;
+    }
+    stage.classList.remove("done");
+    const chunk = settings.chunk;
+    if (chunk === 1) {
+      const w = tokens[idx].word;
+      const p = orp(w);
+      wordDisplay.innerHTML =
+        '<span class="w-before">' + escapeHtml(w.slice(0, p)) + "</span>" +
+        '<span class="w-pivot">' + escapeHtml(w.slice(p, p + 1)) + "</span>" +
+        '<span class="w-after">' + escapeHtml(w.slice(p + 1)) + "</span>";
+    } else {
+      const words = [];
+      for (let k = idx; k < Math.min(idx + chunk, tokens.length); k++) words.push(tokens[k].word);
+      wordDisplay.innerHTML = '<span class="w-plain">' + escapeHtml(words.join(" ")) + "</span>";
+    }
+  }
+
+  // ---------- highlight + scroll in full text ----------
+  function paint() {
+    // update .read frontier incrementally (cheap even on big jumps)
+    if (idx > readUpTo) {
+      for (let k = readUpTo; k < idx; k++) spanEls[k] && spanEls[k].classList.add("read");
+    } else if (idx < readUpTo) {
+      for (let k = idx; k < readUpTo; k++) spanEls[k] && spanEls[k].classList.remove("read");
+    }
+    readUpTo = idx;
+
+    // move .current highlight
+    for (let k = curStart; k < curEnd; k++) spanEls[k] && spanEls[k].classList.remove("current");
+    curStart = idx;
+    curEnd = Math.min(idx + settings.chunk, tokens.length);
+    for (let k = curStart; k < curEnd; k++) {
+      if (spanEls[k]) { spanEls[k].classList.add("current"); spanEls[k].classList.remove("read"); }
+    }
+
+    scrollToCurrent();
+    renderStage();
+    updateProgress();
+  }
+
+  function scrollToCurrent() {
+    const el = spanEls[Math.min(idx, spanEls.length - 1)];
+    if (!el) return;
+    const target = el.offsetTop - fulltext.clientHeight / 2 + el.offsetHeight / 2;
+    fulltext.scrollTop = target;
+  }
+
+  function updateProgress() {
+    const total = tokens.length;
+    const done = Math.min(idx, total);
+    const pct = total ? (done / total) * 100 : 0;
+    progFill.style.width = pct + "%";
+    progKnob.style.left = pct + "%";
+    $("posNow").textContent = Math.min(idx + 1, total).toLocaleString();
+    $("posPct").textContent = Math.round(pct) + "%";
+    const remaining = Math.max(0, total - idx);
+    $("posLeft").textContent = fmtTime((remaining / settings.wpm) * 60);
+  }
+
+  // ---------- timing ----------
+  function delayForCurrent() {
+    const base = 60000 / settings.wpm;
+    const chunk = settings.chunk;
+    const words = [];
+    for (let k = idx; k < Math.min(idx + chunk, tokens.length); k++) words.push(tokens[k].word);
+    let d = base * words.length;
+    if (settings.smart && words.length) {
+      const last = words[words.length - 1];
+      if (/[.!?…]["')\]]*$/.test(last)) d += base * 1.3;
+      else if (/[,;:—–)]["']*$/.test(last)) d += base * 0.55;
+      const longest = words.reduce((mx, w) => Math.max(mx, w.length), 0);
+      if (longest > 8) d += base * 0.25 * (longest - 8);
+    }
+    return d;
+  }
+
+  // ---------- transport ----------
+  function play() {
+    if (idx >= tokens.length) { idx = 0; readUpTo = 0; }
+    playing = true;
+    playBtn.textContent = "⏸";
+    stage.classList.remove("done");
+    tick();
+  }
+  function pause() {
+    playing = false;
+    playBtn.textContent = "▶";
+    if (timer) { clearTimeout(timer); timer = null; }
+  }
+  function togglePlay() { playing ? pause() : play(); }
+
+  function tick() {
+    if (!playing) return;
+    if (idx >= tokens.length) { finish(); return; }
+    paint();
+    const d = delayForCurrent();
+    timer = setTimeout(() => {
+      idx += settings.chunk;
+      tick();
+    }, d);
+  }
+  function finish() {
+    playing = false;
+    playBtn.textContent = "↻";
+    idx = tokens.length;
+    paint();
+  }
+
+  function step(dir) {
+    pause();
+    idx = Math.max(0, Math.min(tokens.length - 1, idx + dir * settings.chunk));
+    paint();
+  }
+  function restart() { pause(); idx = 0; readUpTo = 0; paint(); }
+
+  function changeSpeed(delta) {
+    settings.wpm = Math.max(100, Math.min(900, settings.wpm + delta));
+    wpmSlider.value = settings.wpm;
+    syncWpmUI(); saveSettings();
+    $("spVal").textContent = settings.wpm;
+    updateProgress();
+  }
+
+  playBtn.addEventListener("click", () => {
+    if (idx >= tokens.length) { restart(); play(); }
+    else togglePlay();
+  });
+  $("backBtn").addEventListener("click", () => step(-1));
+  $("fwdBtn").addEventListener("click", () => step(1));
+  $("restartBtn").addEventListener("click", restart);
+  $("slowBtn").addEventListener("click", () => changeSpeed(-25));
+  $("fastBtn").addEventListener("click", () => changeSpeed(25));
+  $("editBtn").addEventListener("click", () => {
+    pause();
+    reader.classList.add("hidden");
+    setup.classList.remove("hidden");
+    updateSetupMeta();
+  });
+
+  // click a word in the full text to jump there
+  fulltext.addEventListener("click", (e) => {
+    const el = e.target.closest(".word");
+    if (!el) return;
+    const wasPlaying = playing;
+    pause();
+    idx = Number(el.dataset.i);
+    paint();
+    if (wasPlaying) play();
+  });
+
+  // seek by clicking / dragging the progress bar
+  let seeking = false;
+  function seekFromEvent(e) {
+    const r = progress.getBoundingClientRect();
+    let p = (e.clientX - r.left) / r.width;
+    p = Math.max(0, Math.min(1, p));
+    idx = Math.round(p * (tokens.length - 1));
+    paint();
+  }
+  progress.addEventListener("pointerdown", (e) => {
+    seeking = true; pause(); seekFromEvent(e);
+    progress.setPointerCapture(e.pointerId);
+  });
+  progress.addEventListener("pointermove", (e) => { if (seeking) seekFromEvent(e); });
+  progress.addEventListener("pointerup", () => { seeking = false; });
+
+  // ---------- keyboard ----------
+  document.addEventListener("keydown", (e) => {
+    if (reader.classList.contains("hidden")) return;     // only in reader
+    switch (e.key) {
+      case " ": e.preventDefault();
+        if (idx >= tokens.length) { restart(); play(); } else togglePlay(); break;
+      case "ArrowLeft": e.preventDefault(); step(-1); break;
+      case "ArrowRight": e.preventDefault(); step(1); break;
+      case "ArrowUp": e.preventDefault(); changeSpeed(25); break;
+      case "ArrowDown": e.preventDefault(); changeSpeed(-25); break;
+      case "r": case "R": restart(); break;
+      case "Escape": $("editBtn").click(); break;
+    }
+  });
+
+  // ---------- sample text ----------
+  const SAMPLE =
+"Speed reading is a collection of techniques used to read faster without a big loss in comprehension. " +
+"The method you are using right now is called RSVP, short for Rapid Serial Visual Presentation. " +
+"Instead of moving your eyes across a page, the words are delivered to a single fixed point, one flash at a time. " +
+"Because your eyes never have to jump from word to word, you save the tiny pauses that normal reading requires.\n\n" +
+"The small red letter in each word marks the Optimal Recognition Point. " +
+"Your brain identifies a word fastest when your gaze lands slightly left of its center, so each word is shifted to keep that letter in the same spot. " +
+"Keep your eyes relaxed and aimed at the red letter, and let the text come to you.\n\n" +
+"Start around three hundred words per minute. " +
+"Once that feels comfortable, nudge the speed up by twenty five at a time. " +
+"If you ever lose the thread, glance down at the full text below. " +
+"Your exact position is always highlighted, and you can click any word to jump straight to it. " +
+"That way you always know precisely where you are, not just a vague percentage. Happy reading.";
+
+  // ---------- init ----------
+  loadState();
+  updateSetupMeta();
+})();
+</script>
+</body>
+</html>
