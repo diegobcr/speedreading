@@ -238,18 +238,34 @@
   .fulltext-head .hint { font-size: 12px; color: var(--muted); }
   .fulltext {
     position: relative;
-    max-height: 320px; overflow-y: auto;
-    background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px;
+    height: 55vh; min-height: 140px; overflow-y: auto;
+    background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px 12px 0 0;
     padding: 18px 20px; font-size: 16px; line-height: 1.95;
     white-space: pre-wrap; word-break: break-word;
     scroll-behavior: smooth;
   }
+  /* alça para puxar a caixa para baixo/cima */
+  .fulltext-grip {
+    height: 16px; cursor: ns-resize; touch-action: none; user-select: none;
+    background: var(--panel-2); border: 1px solid var(--border); border-top: none;
+    border-radius: 0 0 12px 12px;
+    display: grid; place-items: center;
+  }
+  .fulltext-grip:before {
+    content: ""; width: 44px; height: 4px; border-radius: 999px;
+    background: var(--muted); opacity: .45; transition: opacity .15s, background .15s;
+  }
+  .fulltext-grip:hover:before, .fulltext-grip.dragging:before { opacity: 1; background: var(--accent); }
+  /* a palavra marcada tem exatamente a mesma largura de uma palavra comum:
+     sem negrito e sem padding extra, o destaque é só visual (box-shadow não ocupa espaço) */
   .fulltext .word { border-radius: 5px; padding: 1px 1px; cursor: pointer; transition: opacity .2s; }
   .fulltext .word:hover { background: var(--accent-soft); }
   .fulltext .word.read { opacity: var(--read); }
   .fulltext .word.current {
-    background: var(--hl-bg); box-shadow: inset 0 0 0 1.5px var(--hl-border);
-    opacity: 1; font-weight: 600; padding: 2px 3px;
+    background: var(--hl-bg);
+    box-shadow: 0 0 0 2px var(--hl-bg), inset 0 0 0 1.5px var(--hl-border);
+    opacity: 1;
+    -webkit-text-stroke: 0.35px currentColor; /* "quase negrito" sem mudar a largura */
   }
   .kbd-help { margin-top: 14px; font-size: 12px; color: var(--muted); text-align:center; }
   .kbd-help kbd {
@@ -363,6 +379,7 @@
         <span class="hint">Click any word to jump there</span>
       </div>
       <div class="fulltext" id="fulltext"></div>
+      <div class="fulltext-grip" id="fulltextGrip" title="Arraste para aumentar ou diminuir · duplo clique volta ao padrão"></div>
     </div>
 
     <div class="kbd-help">
@@ -708,6 +725,41 @@
     idx = Number(el.dataset.i);
     paint();
     if (wasPlaying) play();
+  });
+
+  // drag the grip to resize the full-text box (height is remembered)
+  const grip = $("fulltextGrip");
+  try {
+    const h = Number(localStorage.getItem("sr_fulltext_h"));
+    if (h >= 140) fulltext.style.height = h + "px";
+  } catch (e) {}
+  let gripStartY = 0, gripStartH = 0, gripDragging = false;
+  grip.addEventListener("pointerdown", (e) => {
+    gripDragging = true;
+    gripStartY = e.clientY;
+    gripStartH = fulltext.getBoundingClientRect().height;
+    grip.classList.add("dragging");
+    grip.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  });
+  grip.addEventListener("pointermove", (e) => {
+    if (!gripDragging) return;
+    const h = Math.max(140, gripStartH + (e.clientY - gripStartY));
+    fulltext.style.height = h + "px";
+  });
+  function endGrip() {
+    if (!gripDragging) return;
+    gripDragging = false;
+    grip.classList.remove("dragging");
+    try { localStorage.setItem("sr_fulltext_h", String(Math.round(fulltext.getBoundingClientRect().height))); } catch (e) {}
+    scrollToCurrent();
+  }
+  grip.addEventListener("pointerup", endGrip);
+  grip.addEventListener("pointercancel", endGrip);
+  grip.addEventListener("dblclick", () => {
+    fulltext.style.height = "";
+    try { localStorage.removeItem("sr_fulltext_h"); } catch (e) {}
+    scrollToCurrent();
   });
 
   // seek by clicking / dragging the progress bar
