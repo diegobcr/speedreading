@@ -809,8 +809,25 @@
 "Your exact position is always highlighted, and you can click any word to jump straight to it. " +
 "That way you always know precisely where you are, not just a vague percentage. Happy reading.";
 
+  // ---------- import from bookmarklet (#t=<texto>) ----------
+  function importFromHash() {
+    const h = location.hash;
+    if (h.indexOf("#t=") !== 0) return;
+    let t = "";
+    try { t = decodeURIComponent(h.slice(3)); } catch (e) { return; }
+    history.replaceState(null, "", location.pathname + location.search);
+    if (!t.trim()) return;
+    if (!reader.classList.contains("hidden")) $("editBtn").click();
+    input.value = t;
+    updateSetupMeta();
+    saveText();
+    input.scrollTop = 0;
+  }
+  window.addEventListener("hashchange", importFromHash);
+
   // ---------- init ----------
   loadState();
+  importFromHash();
   updateSetupMeta();
 })();
 </script>

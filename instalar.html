@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Speed Reader: botão de leitura</title>
+<style>
+  :root { --bg:#0e1014; --panel:#161a21; --text:#e7eaf0; --muted:#8b93a7; --border:#272d39; --accent:#4c8dff; }
+  @media (prefers-color-scheme: light) { :root { --bg:#f3f5f8; --panel:#fff; --text:#1b1f27; --muted:#6b7280; --border:#e2e6ee; --accent:#2d6cdf; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; line-height:1.6; }
+  .wrap { max-width:640px; margin:0 auto; padding:40px 16px 60px; }
+  h1 { font-size:24px; margin:0 0 6px; }
+  p.lead { color:var(--muted); margin:0 0 28px; }
+  .card { background:var(--panel); border:1px solid var(--border); border-radius:16px; padding:22px; margin-bottom:16px; }
+  .bm { display:inline-block; background:var(--accent); color:#fff; text-decoration:none; font-weight:700; padding:12px 20px; border-radius:12px; cursor:grab; }
+  ol { padding-left:20px; margin:0; } li { margin:6px 0; }
+  textarea { width:100%; height:90px; font:12px ui-monospace,Menlo,monospace; background:var(--bg); color:var(--text); border:1px solid var(--border); border-radius:10px; padding:10px; }
+  button { background:none; border:1px solid var(--border); color:var(--text); border-radius:10px; padding:8px 14px; cursor:pointer; font-weight:600; margin-top:8px; }
+  a { color:var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Botão "Ler no Speed Reader"</h1>
+  <p class="lead">Um favorito que, clicado numa notícia, pega só o texto da matéria (sem anúncios, menus ou "leia também") e abre no <a href="./">Speed Reader</a>.</p>
+
+  <div class="card">
+    <p style="margin-top:0"><b>No computador:</b> arraste o botão abaixo para a barra de favoritos.</p>
+    <a class="bm" href="javascript:!function()%7Bvar%20e=%22nav,aside,footer,header,figure,figcaption,form,button,script,style,noscript,iframe,%5Brole=complementary%5D,%5Baria-hidden=true%5D%22,t=function(e)%7Breturn(e%7C%7C%22%22).replace(/%5Cs+/g,%22%20%22).trim()%7D,n=t(String(window.getSelection()));if(n.length%3E200)return%20c(n);var%20o=new%20Map;document.querySelectorAll(%22p%22).forEach((function(n)%7Bif(!n.closest(e))%7Bvar%20r=t(n.textContent).length;if(!(r%3C60))for(var%20a=n.parentElement,i=1,l=0;a&amp;&amp;l%3C3;l++,a=a.parentElement,i/=2)o.set(a,(o.get(a)%7C%7C0)+r*i)%7D%7D));var%20r=null,a=0;if(o.forEach((function(e,t)%7Be%3Ea&amp;&amp;(a=e,r=t)%7D)),!r)return%20alert(%22N%C3%A3o%20achei%20o%20texto%20da%20mat%C3%A9ria.%20Selecione%20o%20trecho%20e%20clique%20de%20novo.%22);var%20i=%5B%5D,l=document.querySelector(%22h1%22);function%20c(e)%7Bwindow.open(%22https://diegobcr.github.io/speedreading/%23t=%22+encodeURIComponent(e),%22speedreading%22)%7Dl&amp;&amp;i.push(t(l.textContent)),r.querySelectorAll(%22p,h2,h3,h4,blockquote,li%22).forEach((function(n)%7Bif(!n.closest(e)&amp;&amp;!n.parentElement.closest(%22p,blockquote,li%22))%7Bvar%20o=t(n.textContent);if(o)%7Bvar%20r=/%5E(P%7CBLOCKQUOTE)$/.test(n.tagName);t(Array.prototype.map.call(n.querySelectorAll(%22a%22),(function(e)%7Breturn%20e.textContent%7D)).join(%22%20%22)).length%3E.6*o.length%7C%7C%22LI%22===n.tagName&amp;&amp;o.length%3C80%7C%7Cr&amp;&amp;o.length%3C25&amp;&amp;!/%5B.!?:%22%E2%80%9D%5D$/.test(o)%7C%7C/%20%E2%80%94%20(Foto%7CImagem%7CV%C3%ADdeo):%7C%20%5C%7C%20(Foto%7CImagem):/.test(o)%7C%7Ci%5Bi.length-1%5D!==o&amp;&amp;i.push(o)%7D%7D%7D)),c(i.join(%22%5Cn%5Cn%22))%7D();" onclick="alert('Arraste este botão para a barra de favoritos. Depois, clique nele quando estiver numa notícia.');return false;">⚡ Speed Reader</a>
+  </div>
+
+  <div class="card">
+    <p style="margin-top:0"><b>Como usar</b></p>
+    <ol>
+      <li>Abra a notícia (ex.: CNN Brasil, g1, Folha).</li>
+      <li>Clique em <b>⚡ Speed Reader</b> na barra de favoritos.</li>
+      <li>O Speed Reader abre com o texto pronto. É só apertar Start.</li>
+      <li>Se o site confundir o texto, selecione o trecho com o mouse e clique no botão: ele usa só a seleção.</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <p style="margin-top:0"><b>No celular ou se arrastar não funcionar:</b> crie um favorito qualquer, edite e cole este código no lugar do endereço (URL).</p>
+    <textarea id="code" readonly>javascript:!function()%7Bvar%20e=%22nav,aside,footer,header,figure,figcaption,form,button,script,style,noscript,iframe,%5Brole=complementary%5D,%5Baria-hidden=true%5D%22,t=function(e)%7Breturn(e%7C%7C%22%22).replace(/%5Cs+/g,%22%20%22).trim()%7D,n=t(String(window.getSelection()));if(n.length%3E200)return%20c(n);var%20o=new%20Map;document.querySelectorAll(%22p%22).forEach((function(n)%7Bif(!n.closest(e))%7Bvar%20r=t(n.textContent).length;if(!(r%3C60))for(var%20a=n.parentElement,i=1,l=0;a&amp;&amp;l%3C3;l++,a=a.parentElement,i/=2)o.set(a,(o.get(a)%7C%7C0)+r*i)%7D%7D));var%20r=null,a=0;if(o.forEach((function(e,t)%7Be%3Ea&amp;&amp;(a=e,r=t)%7D)),!r)return%20alert(%22N%C3%A3o%20achei%20o%20texto%20da%20mat%C3%A9ria.%20Selecione%20o%20trecho%20e%20clique%20de%20novo.%22);var%20i=%5B%5D,l=document.querySelector(%22h1%22);function%20c(e)%7Bwindow.open(%22https://diegobcr.github.io/speedreading/%23t=%22+encodeURIComponent(e),%22speedreading%22)%7Dl&amp;&amp;i.push(t(l.textContent)),r.querySelectorAll(%22p,h2,h3,h4,blockquote,li%22).forEach((function(n)%7Bif(!n.closest(e)&amp;&amp;!n.parentElement.closest(%22p,blockquote,li%22))%7Bvar%20o=t(n.textContent);if(o)%7Bvar%20r=/%5E(P%7CBLOCKQUOTE)$/.test(n.tagName);t(Array.prototype.map.call(n.querySelectorAll(%22a%22),(function(e)%7Breturn%20e.textContent%7D)).join(%22%20%22)).length%3E.6*o.length%7C%7C%22LI%22===n.tagName&amp;&amp;o.length%3C80%7C%7Cr&amp;&amp;o.length%3C25&amp;&amp;!/%5B.!?:%22%E2%80%9D%5D$/.test(o)%7C%7C/%20%E2%80%94%20(Foto%7CImagem%7CV%C3%ADdeo):%7C%20%5C%7C%20(Foto%7CImagem):/.test(o)%7C%7Ci%5Bi.length-1%5D!==o&amp;&amp;i.push(o)%7D%7D%7D)),c(i.join(%22%5Cn%5Cn%22))%7D();</textarea>
+    <button id="copy">Copiar código</button>
+  </div>
+</div>
+<script>
+  document.getElementById("copy").addEventListener("click", function () {
+    var t = document.getElementById("code"); t.select();
+    (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject()).then(
+      function () { this.textContent = "Copiado!"; }.bind(this),
+      function () { document.execCommand("copy"); });
+  });
+</script>
+</body>
+</html>
