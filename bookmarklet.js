@@ -28,6 +28,8 @@
   var parts = [];
   var h1 = document.querySelector("h1");
   if (h1) parts.push(clean(h1.textContent));
+  var sub = findSubtitle();
+  if (sub) parts.push(sub);
   best.querySelectorAll("p,h2,h3,h4,blockquote,li").forEach(function (el) {
     if (el.closest(SKIP)) return;
     if (el.parentElement.closest("p,blockquote,li")) return; // evita duplicar aninhados
@@ -42,6 +44,24 @@
     if (parts[parts.length - 1] !== t) parts.push(t);
   });
   go(parts.join("\n\n"));
+
+  // Linha fina (subtítulo): o elemento visível que repete a descrição da página,
+  // ou um bloco marcado como subtítulo. Só vale se vier depois do título e fora do corpo.
+  function findSubtitle() {
+    var after = function (el) { return !h1 || (h1.compareDocumentPosition(el) & 4); };
+    var ok = function (el) { return el && !best.contains(el) && after(el) && clean(el.textContent).length > 30; };
+    var m = document.querySelector('meta[property="og:description"],meta[name="description"]');
+    var desc = clean(m && m.content);
+    if (desc.length > 30) {
+      var key = desc.slice(0, 50), els = document.body.querySelectorAll("h2,h3,p,div,span");
+      for (var i = 0; i < els.length; i++) {
+        var t = clean(els[i].textContent);
+        if (t.indexOf(key) === 0 && t.length < desc.length + 80 && ok(els[i])) return t;
+      }
+    }
+    var el = document.querySelector('[itemprop=alternativeHeadline],[class*=subtitle],[class*=standfirst],[class*=linha-fina],[class*=dek]');
+    return ok(el) && clean(el.textContent).length < 400 ? clean(el.textContent) : "";
+  }
 
   function go(text) {
     window.open(APP + "#t=" + encodeURIComponent(text), "speedreading");
