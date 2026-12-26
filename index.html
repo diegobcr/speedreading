@@ -208,8 +208,8 @@
   .fulltext {
     position: relative;
     flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
-    padding: 14px clamp(16px, 2.5vw, 48px);
-    font-size: clamp(16px, 8px + 0.9vw, 28px); line-height: 1.85; /* a letra cresce com a largura da janela */
+    padding: 18px max(20px, calc((100% - 838px) / 2)); /* coluna de 838px no centro: linha curta é mais fácil de acompanhar */
+    font-size: 16px; line-height: 1.95;
     white-space: pre-wrap; word-break: break-word;
     scroll-behavior: smooth;
   }
