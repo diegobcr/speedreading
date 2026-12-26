@@ -15,7 +15,6 @@
     --border: #272d39;
     --accent: #4c8dff;
     --accent-soft: rgba(76, 141, 255, 0.16);
-    --pivot: #ff5a5a;
     --hl-bg: rgba(76, 141, 255, 0.22);
     --hl-border: rgba(76, 141, 255, 0.55);
     --read: 0.42;
@@ -30,7 +29,6 @@
     --border: #e2e6ee;
     --accent: #2d6cdf;
     --accent-soft: rgba(45, 108, 223, 0.12);
-    --pivot: #e03131;
     --hl-bg: rgba(45, 108, 223, 0.16);
     --hl-border: rgba(45, 108, 223, 0.5);
     --read: 0.4;
@@ -172,46 +170,22 @@
   .reader-top .stat { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
   .reader-top .stat b { color: var(--text); }
 
-  .stage-card { padding: 0; overflow: hidden; }
-  .stage {
-    position: relative;
-    height: 200px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: var(--panel);
-    padding: 0 24px;
+  /* a leitura ocupa exatamente a altura da janela: a página não rola,
+     só a caixa do texto, que fica com todo o espaço que sobra */
+  body.reading { overflow: hidden; }
+  body.reading .wrap {
+    height: 100vh; height: 100dvh; padding-bottom: 16px;
+    display: flex; flex-direction: column;
   }
-  /* ORP guide ticks aligned to the pivot letter (centered) */
-  .stage:before, .stage:after {
-    content: ""; position: absolute; left: 50%; transform: translateX(-50%);
-    width: 2px; background: var(--accent); opacity: .5;
-  }
-  .stage:before { top: 26px; height: 22px; }
-  .stage:after  { bottom: 26px; height: 22px; }
-  .stage .guide-line { position:absolute; left:0; right:0; height:1px; background: var(--border); }
-  .stage .guide-line.top { top: 48px; }
-  .stage .guide-line.bot { bottom: 48px; }
+  body.reading header { flex: none; margin-bottom: 16px; }
+  body.reading #reader { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  body.reading #reader > * { flex: none; }
 
-  .word-display {
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
-    align-items: baseline;
-    width: 100%;
-    font-size: clamp(34px, 7vw, 62px); font-weight: 600; letter-spacing: -0.5px; white-space: nowrap;
-  }
-  .w-before { grid-column: 1; justify-self: end; }
-  .w-pivot  { grid-column: 2; color: var(--pivot); }
-  .w-after  { grid-column: 3; justify-self: start; }
-  .w-plain  { grid-column: 1 / -1; justify-self: center; text-align:center; }
-  .stage.done .word-display { font-size: clamp(20px,4vw,30px); color: var(--muted); font-weight:600; }
+  .player-card { padding: 18px 20px 14px; }
 
   /* progress bar */
-  .progress {
-    height: 8px; background: var(--panel-2); position: relative; cursor: pointer;
-    border-top: 1px solid var(--border);
-  }
-  .progress .fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); width: 0%; }
+  .progress { height: 8px; border-radius: 999px; background: var(--border); position: relative; cursor: pointer; touch-action: none; }
+  .progress .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; background: var(--accent); width: 0%; }
   .progress .knob {
     position: absolute; top: 50%; width: 14px; height: 14px; border-radius: 50%;
     background: #fff; border: 2px solid var(--accent); transform: translate(-50%, -50%); left: 0%;
@@ -219,7 +193,7 @@
   }
 
   /* transport controls */
-  .transport { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 16px; background: var(--panel); }
+  .transport { display: flex; align-items: center; justify-content: center; gap: 10px; padding-top: 14px; }
   .t-btn {
     background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
     width: 46px; height: 46px; border-radius: 12px; cursor: pointer; font-size: 17px;
@@ -233,30 +207,18 @@
   .speed-mini .sp-val b { color: var(--text); }
 
   /* full text view */
-  .fulltext-wrap { margin-top: 18px; }
+  body.reading #reader > .fulltext-wrap { flex: 1; min-height: 0; margin-top: 16px; display: flex; flex-direction: column; }
   .fulltext-head { display:flex; justify-content: space-between; align-items:center; margin-bottom: 10px; }
   .fulltext-head .ttl { font-size: 14px; font-weight: 700; }
   .fulltext-head .hint { font-size: 12px; color: var(--muted); }
   .fulltext {
     position: relative;
-    height: 55vh; min-height: 140px; overflow-y: auto;
-    background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px 12px 0 0;
+    flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+    background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px;
     padding: 18px 20px; font-size: 16px; line-height: 1.95;
     white-space: pre-wrap; word-break: break-word;
     scroll-behavior: smooth;
   }
-  /* alça para puxar a caixa para baixo/cima */
-  .fulltext-grip {
-    height: 16px; cursor: ns-resize; touch-action: none; user-select: none;
-    background: var(--panel-2); border: 1px solid var(--border); border-top: none;
-    border-radius: 0 0 12px 12px;
-    display: grid; place-items: center;
-  }
-  .fulltext-grip:before {
-    content: ""; width: 44px; height: 4px; border-radius: 999px;
-    background: var(--muted); opacity: .45; transition: opacity .15s, background .15s;
-  }
-  .fulltext-grip:hover:before, .fulltext-grip.dragging:before { opacity: 1; background: var(--accent); }
   /* a palavra marcada tem exatamente a mesma largura de uma palavra comum:
      sem negrito e sem padding extra, o destaque é só visual (box-shadow não ocupa espaço) */
   .fulltext .word { border-radius: 5px; padding: 1px 1px; cursor: pointer; transition: opacity .2s; }
@@ -309,10 +271,23 @@
   .fulltext.md th { background: var(--panel); font-weight: 700; }
   .fulltext.md img { max-width: 100%; border-radius: 8px; }
   .fulltext.md del { opacity: 0.75; }
-  .kbd-help { margin-top: 14px; font-size: 12px; color: var(--muted); text-align:center; }
+  .kbd-help { margin-top: 12px; font-size: 12px; color: var(--muted); text-align:center; }
   .kbd-help kbd {
     background: var(--panel-2); border: 1px solid var(--border); border-radius: 5px;
     padding: 1px 6px; font-family: inherit; font-size: 11px; color: var(--text);
+  }
+  /* telas estreitas ou baixas: o que é acessório sai para sobrar espaço ao texto */
+  @media (max-width: 640px) {
+    .transport { gap: 6px; }
+    .speed-mini { margin-left: 0; gap: 2px; }
+    .fulltext-head .hint { display: none; }
+  }
+  @media (max-width: 640px), (max-height: 600px) {
+    body.reading .kbd-help { display: none; }
+  }
+  @media (max-height: 600px) {
+    body.reading header { display: none; }
+    body.reading .wrap { padding-top: 12px; }
   }
 </style>
 </head>
@@ -363,7 +338,7 @@
 
       <div class="control-block">
         <div class="control-head">
-          <span class="ttl">Words per flash</span>
+          <span class="ttl">Words at a time</span>
           <span class="val"><b id="chunkLabel">1</b></span>
         </div>
         <input type="range" id="chunk" min="1" max="4" step="1" value="1">
@@ -390,13 +365,7 @@
       <div class="stat">word <b id="posNow">0</b> / <span id="posTotal">0</span> · <b id="posPct">0%</b> · <b id="posLeft">0:00</b> left</div>
     </div>
 
-    <div class="card stage-card">
-      <div class="stage" id="stage">
-        <div class="guide-line top"></div>
-        <div class="guide-line bot"></div>
-        <div class="word-display" id="wordDisplay"><span class="w-plain">Ready</span></div>
-      </div>
-
+    <div class="card player-card">
       <div class="progress" id="progress">
         <div class="fill" id="progFill"></div>
         <div class="knob" id="progKnob"></div>
@@ -421,7 +390,6 @@
         <span class="hint">Click any word to jump there</span>
       </div>
       <div class="fulltext" id="fulltext"></div>
-      <div class="fulltext-grip" id="fulltextGrip" title="Arraste para aumentar ou diminuir · duplo clique volta ao padrão"></div>
     </div>
 
     <div class="kbd-help">
@@ -535,7 +503,7 @@ if(__exports != exports)module.exports = exports;return module.exports}));
   const setup = $("setup"), reader = $("reader");
   const input = $("input");
   const wpmSlider = $("wpm"), chunkSlider = $("chunk"), smartToggle = $("smart");
-  const stage = $("stage"), wordDisplay = $("wordDisplay"), fulltext = $("fulltext");
+  const fulltext = $("fulltext");
   const progFill = $("progFill"), progKnob = $("progKnob"), progress = $("progress");
   const playBtn = $("playBtn");
 
@@ -599,16 +567,6 @@ if(__exports != exports)module.exports = exports;return module.exports}));
     }
     return out;
   }
-  // Optimal Recognition Point: which letter to center / color
-  function orp(word) {
-    const n = word.replace(/[^A-Za-z0-9À-ÿ]/g, "").length || word.length;
-    if (n <= 1) return 0;
-    if (n <= 5) return 1;
-    if (n <= 9) return 2;
-    if (n <= 13) return 3;
-    return 4;
-  }
-
   // ---------- setup screen logic ----------
   // same count the reader will show: markdown symbols (#, **, |, -) are not words
   function countWords(text) {
@@ -692,9 +650,10 @@ if(__exports != exports)module.exports = exports;return module.exports}));
     idx = 0; readUpTo = 0; curStart = 0; curEnd = 0;
     setup.classList.add("hidden");
     reader.classList.remove("hidden");
+    document.body.classList.add("reading");
+    window.scrollTo(0, 0);
     $("posTotal").textContent = tokens.length.toLocaleString();
     $("spVal").textContent = settings.wpm;
-    stage.classList.remove("done");
     paint();
     // small delay then auto-play
     play();
@@ -702,7 +661,7 @@ if(__exports != exports)module.exports = exports;return module.exports}));
 
   // Builds the full-text view and the token list together. Markdown text is
   // rendered (headings, bold, lists, tables...) and every visible word becomes
-  // a clickable span; the markdown symbols themselves never reach the RSVP stage.
+  // a clickable span; the markdown symbols themselves are not shown.
   function buildFullText() {
     const md = looksLikeMarkdown(rawText) && !!window.marked;
     fulltext.classList.toggle("md", md);
@@ -839,30 +798,6 @@ if(__exports != exports)module.exports = exports;return module.exports}));
     });
   }
 
-  // ---------- the RSVP word render ----------
-  function renderStage() {
-    if (idx >= tokens.length) {
-      stage.classList.add("done");
-      wordDisplay.innerHTML = '<span class="w-plain">✓ Done · ' +
-        tokens.length.toLocaleString() + ' words</span>';
-      return;
-    }
-    stage.classList.remove("done");
-    const chunk = settings.chunk;
-    if (chunk === 1) {
-      const w = tokens[idx].word;
-      const p = orp(w);
-      wordDisplay.innerHTML =
-        '<span class="w-before">' + escapeHtml(w.slice(0, p)) + "</span>" +
-        '<span class="w-pivot">' + escapeHtml(w.slice(p, p + 1)) + "</span>" +
-        '<span class="w-after">' + escapeHtml(w.slice(p + 1)) + "</span>";
-    } else {
-      const words = [];
-      for (let k = idx; k < Math.min(idx + chunk, tokens.length); k++) words.push(tokens[k].word);
-      wordDisplay.innerHTML = '<span class="w-plain">' + escapeHtml(words.join(" ")) + "</span>";
-    }
-  }
-
   // ---------- highlight + scroll in full text ----------
   function paint() {
     // update .read frontier incrementally (cheap even on big jumps)
@@ -882,7 +817,6 @@ if(__exports != exports)module.exports = exports;return module.exports}));
     }
 
     scrollToCurrent();
-    renderStage();
     updateProgress();
   }
 
@@ -928,10 +862,9 @@ if(__exports != exports)module.exports = exports;return module.exports}));
 
   // ---------- transport ----------
   function play() {
-    if (idx >= tokens.length) { idx = 0; readUpTo = 0; }
+    if (idx >= tokens.length) idx = 0;
     playing = true;
     playBtn.textContent = "⏸";
-    stage.classList.remove("done");
     tick();
   }
   function pause() {
@@ -963,7 +896,7 @@ if(__exports != exports)module.exports = exports;return module.exports}));
     idx = Math.max(0, Math.min(tokens.length - 1, idx + dir * settings.chunk));
     paint();
   }
-  function restart() { pause(); idx = 0; readUpTo = 0; paint(); }
+  function restart() { pause(); idx = 0; paint(); }
 
   function changeSpeed(delta) {
     settings.wpm = Math.max(100, Math.min(900, settings.wpm + delta));
@@ -985,6 +918,7 @@ if(__exports != exports)module.exports = exports;return module.exports}));
   $("editBtn").addEventListener("click", () => {
     pause();
     reader.classList.add("hidden");
+    document.body.classList.remove("reading");
     setup.classList.remove("hidden");
     updateSetupMeta();
   });
@@ -1006,39 +940,9 @@ if(__exports != exports)module.exports = exports;return module.exports}));
     if (wasPlaying) play();
   });
 
-  // drag the grip to resize the full-text box (height is remembered)
-  const grip = $("fulltextGrip");
-  try {
-    const h = Number(localStorage.getItem("sr_fulltext_h"));
-    if (h >= 140) fulltext.style.height = h + "px";
-  } catch (e) {}
-  let gripStartY = 0, gripStartH = 0, gripDragging = false;
-  grip.addEventListener("pointerdown", (e) => {
-    gripDragging = true;
-    gripStartY = e.clientY;
-    gripStartH = fulltext.getBoundingClientRect().height;
-    grip.classList.add("dragging");
-    grip.setPointerCapture(e.pointerId);
-    e.preventDefault();
-  });
-  grip.addEventListener("pointermove", (e) => {
-    if (!gripDragging) return;
-    const h = Math.max(140, gripStartH + (e.clientY - gripStartY));
-    fulltext.style.height = h + "px";
-  });
-  function endGrip() {
-    if (!gripDragging) return;
-    gripDragging = false;
-    grip.classList.remove("dragging");
-    try { localStorage.setItem("sr_fulltext_h", String(Math.round(fulltext.getBoundingClientRect().height))); } catch (e) {}
-    scrollToCurrent();
-  }
-  grip.addEventListener("pointerup", endGrip);
-  grip.addEventListener("pointercancel", endGrip);
-  grip.addEventListener("dblclick", () => {
-    fulltext.style.height = "";
-    try { localStorage.removeItem("sr_fulltext_h"); } catch (e) {}
-    scrollToCurrent();
+  // the text box follows the window size: keep the current word in view
+  window.addEventListener("resize", () => {
+    if (!reader.classList.contains("hidden")) scrollToCurrent();
   });
 
   // seek by clicking / dragging the progress bar
@@ -1075,15 +979,13 @@ if(__exports != exports)module.exports = exports;return module.exports}));
   // ---------- sample text ----------
   const SAMPLE =
 "Speed reading is a collection of techniques used to read faster without a big loss in comprehension. " +
-"The method you are using right now is called RSVP, short for Rapid Serial Visual Presentation. " +
-"Instead of moving your eyes across a page, the words are delivered to a single fixed point, one flash at a time. " +
-"Because your eyes never have to jump from word to word, you save the tiny pauses that normal reading requires.\n\n" +
-"The small red letter in each word marks the Optimal Recognition Point. " +
-"Your brain identifies a word fastest when your gaze lands slightly left of its center, so each word is shifted to keep that letter in the same spot. " +
-"Keep your eyes relaxed and aimed at the red letter, and let the text come to you.\n\n" +
+"Here, a highlight moves through the text at the pace you choose, and your eyes simply follow it. " +
+"Because the pace is steady, you stop drifting back to reread lines, which is one of the habits that slows most readers down.\n\n" +
+"The words you have already read fade out, so the next one always stands out. " +
+"Keep your eyes relaxed, stay with the highlight, and let the text come to you.\n\n" +
 "Start around three hundred words per minute. " +
 "Once that feels comfortable, nudge the speed up by twenty five at a time. " +
-"If you ever lose the thread, glance down at the full text below. " +
+"If you ever lose the thread, pause for a moment. " +
 "Your exact position is always highlighted, and you can click any word to jump straight to it. " +
 "That way you always know precisely where you are, not just a vague percentage. Happy reading.";
 
