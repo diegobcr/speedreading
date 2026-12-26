@@ -166,56 +166,50 @@
   .btn-primary:disabled { opacity: .5; cursor: not-allowed; }
 
   /* ---------- Reader screen ---------- */
-  .reader-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
-  .reader-top .stat { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
-  .reader-top .stat b { color: var(--text); }
-
-  /* a leitura ocupa exatamente a altura da janela: a página não rola,
-     só a caixa do texto, que fica com todo o espaço que sobra */
+  /* na leitura, o texto ocupa a janela inteira, menos uma barra fina embaixo
+     (no máximo 5% da altura); a página não rola, só o texto */
   body.reading { overflow: hidden; }
-  body.reading .wrap {
-    height: 100vh; height: 100dvh; padding-bottom: 16px;
-    display: flex; flex-direction: column;
+  body.reading header { display: none; }
+  body.reading .wrap { max-width: none; padding: 0; }
+  #reader { height: 100vh; height: 100dvh; display: flex; flex-direction: column; }
+
+  .bar {
+    --h: clamp(24px, 4.8vh, 40px);
+    flex: none; height: var(--h); padding: 0 12px;
+    display: flex; align-items: center; gap: 14px; white-space: nowrap;
+    background: var(--panel); border-top: 1px solid var(--border);
+    font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums;
   }
-  body.reading header { flex: none; margin-bottom: 16px; }
-  body.reading #reader { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-  body.reading #reader > * { flex: none; }
+  .bar b { color: var(--text); }
+  .bar .group { display: flex; align-items: center; gap: 2px; flex: none; }
+  .b-btn {
+    height: calc(var(--h) - 6px); min-width: 32px; padding: 0 8px;
+    display: grid; place-items: center; line-height: 1;
+    background: none; border: none; border-radius: 7px; cursor: pointer;
+    color: var(--text); font: inherit; font-size: 13px;
+  }
+  .b-btn:hover { background: var(--accent-soft); }
+  .b-btn.play { min-width: 42px; background: var(--accent); color: #fff; margin: 0 2px; }
+  .b-btn.play:hover { filter: brightness(1.08); }
 
-  .player-card { padding: 18px 20px 14px; }
-
-  /* progress bar */
-  .progress { height: 8px; border-radius: 999px; background: var(--border); position: relative; cursor: pointer; touch-action: none; }
-  .progress .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; background: var(--accent); width: 0%; }
+  /* progress bar: a área de clique tem a altura da barra toda */
+  .progress { flex: 1; min-width: 40px; height: 100%; position: relative; cursor: pointer; touch-action: none; }
+  .progress:before, .progress .fill {
+    content: ""; position: absolute; left: 0; top: 50%; height: 6px; margin-top: -3px; border-radius: 999px;
+  }
+  .progress:before { right: 0; background: var(--border); }
+  .progress .fill { background: var(--accent); width: 0%; }
   .progress .knob {
-    position: absolute; top: 50%; width: 14px; height: 14px; border-radius: 50%;
+    position: absolute; top: 50%; width: 12px; height: 12px; border-radius: 50%;
     background: #fff; border: 2px solid var(--accent); transform: translate(-50%, -50%); left: 0%;
-    box-shadow: 0 1px 4px rgba(0,0,0,.3);
   }
-
-  /* transport controls */
-  .transport { display: flex; align-items: center; justify-content: center; gap: 10px; padding-top: 14px; }
-  .t-btn {
-    background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
-    width: 46px; height: 46px; border-radius: 12px; cursor: pointer; font-size: 17px;
-    display: grid; place-items: center; transition: all .12s;
-  }
-  .t-btn:hover { border-color: var(--accent); background: var(--accent-soft); }
-  .t-btn.play { width: 60px; height: 60px; background: var(--accent); border-color: var(--accent); color: #fff; font-size: 22px; }
-  .t-btn.play:hover { filter: brightness(1.08); background: var(--accent); }
-  .speed-mini { display:flex; align-items:center; gap:6px; margin-left: 8px; }
-  .speed-mini .sp-val { font-size: 13px; color: var(--muted); min-width: 64px; text-align:center; font-variant-numeric: tabular-nums;}
-  .speed-mini .sp-val b { color: var(--text); }
 
   /* full text view */
-  body.reading #reader > .fulltext-wrap { flex: 1; min-height: 0; margin-top: 16px; display: flex; flex-direction: column; }
-  .fulltext-head { display:flex; justify-content: space-between; align-items:center; margin-bottom: 10px; }
-  .fulltext-head .ttl { font-size: 14px; font-weight: 700; }
-  .fulltext-head .hint { font-size: 12px; color: var(--muted); }
   .fulltext {
     position: relative;
     flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
-    background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px;
-    padding: 18px 20px; font-size: 16px; line-height: 1.95;
+    padding: 14px clamp(16px, 2.5vw, 48px);
+    font-size: clamp(16px, 8px + 0.9vw, 28px); line-height: 1.85; /* a letra cresce com a largura da janela */
     white-space: pre-wrap; word-break: break-word;
     scroll-behavior: smooth;
   }
@@ -271,23 +265,10 @@
   .fulltext.md th { background: var(--panel); font-weight: 700; }
   .fulltext.md img { max-width: 100%; border-radius: 8px; }
   .fulltext.md del { opacity: 0.75; }
-  .kbd-help { margin-top: 12px; font-size: 12px; color: var(--muted); text-align:center; }
-  .kbd-help kbd {
-    background: var(--panel-2); border: 1px solid var(--border); border-radius: 5px;
-    padding: 1px 6px; font-family: inherit; font-size: 11px; color: var(--text);
-  }
-  /* telas estreitas ou baixas: o que é acessório sai para sobrar espaço ao texto */
-  @media (max-width: 640px) {
-    .transport { gap: 6px; }
-    .speed-mini { margin-left: 0; gap: 2px; }
-    .fulltext-head .hint { display: none; }
-  }
-  @media (max-width: 640px), (max-height: 600px) {
-    body.reading .kbd-help { display: none; }
-  }
-  @media (max-height: 600px) {
-    body.reading header { display: none; }
-    body.reading .wrap { padding-top: 12px; }
+  /* telas estreitas: ficam só voltar, play, progresso, tempo e velocidade */
+  @media (max-width: 760px) {
+    .bar { gap: 8px; padding: 0 8px; }
+    .bar .extra { display: none; }
   }
 </style>
 </head>
@@ -360,40 +341,27 @@
 
   <!-- ============ READER ============ -->
   <section id="reader" class="hidden">
-    <div class="reader-top">
-      <button class="icon-btn" id="editBtn">← Edit text</button>
-      <div class="stat">word <b id="posNow">0</b> / <span id="posTotal">0</span> · <b id="posPct">0%</b> · <b id="posLeft">0:00</b> left</div>
-    </div>
+    <div class="fulltext" id="fulltext"></div>
 
-    <div class="card player-card">
+    <div class="bar">
+      <button class="b-btn" id="editBtn" title="Edit text (Esc)" aria-label="Edit text">←</button>
+      <div class="group">
+        <button class="b-btn extra" id="restartBtn" title="Restart (R)" aria-label="Restart">⏮</button>
+        <button class="b-btn extra" id="backBtn" title="Back (←)" aria-label="Back">◀</button>
+        <button class="b-btn play" id="playBtn" title="Play / Pause (Space)" aria-label="Play or pause">▶</button>
+        <button class="b-btn extra" id="fwdBtn" title="Forward (→)" aria-label="Forward">▶</button>
+      </div>
       <div class="progress" id="progress">
         <div class="fill" id="progFill"></div>
         <div class="knob" id="progKnob"></div>
       </div>
-
-      <div class="transport">
-        <button class="t-btn" id="restartBtn" title="Restart (R)">⏮</button>
-        <button class="t-btn" id="backBtn" title="Back (←)">◀</button>
-        <button class="t-btn play" id="playBtn" title="Play / Pause (Space)">▶</button>
-        <button class="t-btn" id="fwdBtn" title="Forward (→)">▶</button>
-        <div class="speed-mini">
-          <button class="t-btn" id="slowBtn" title="Slower (↓)" style="width:38px;height:38px;font-size:14px;">−</button>
-          <span class="sp-val"><b id="spVal">300</b> wpm</span>
-          <button class="t-btn" id="fastBtn" title="Faster (↑)" style="width:38px;height:38px;font-size:14px;">+</button>
-        </div>
+      <div class="stat"><span class="extra"><b id="posNow">0</b> / <span id="posTotal">0</span> · <b id="posPct">0%</b> · </span><b id="posLeft">0:00</b><span class="extra"> left</span></div>
+      <div class="group">
+        <button class="b-btn" id="slowBtn" title="Slower (↓)" aria-label="Slower">−</button>
+        <span><b id="spVal">300</b><span class="extra"> wpm</span></span>
+        <button class="b-btn" id="fastBtn" title="Faster (↑)" aria-label="Faster">+</button>
       </div>
-    </div>
-
-    <div class="fulltext-wrap">
-      <div class="fulltext-head">
-        <span class="ttl">Full text · your place is highlighted</span>
-        <span class="hint">Click any word to jump there</span>
-      </div>
-      <div class="fulltext" id="fulltext"></div>
-    </div>
-
-    <div class="kbd-help">
-      <kbd>Space</kbd> play/pause · <kbd>←</kbd> <kbd>→</kbd> step · <kbd>↑</kbd> <kbd>↓</kbd> speed · <kbd>R</kbd> restart · <kbd>Esc</kbd> edit
+      <button class="b-btn extra" id="themeBtn2" title="Light / dark theme" aria-label="Theme">◐</button>
     </div>
   </section>
 
@@ -623,6 +591,8 @@ if(__exports != exports)module.exports = exports;return module.exports}));
     $("themeBtn").textContent = settings.theme === "dark" ? "🌙 Theme" : "☀️ Theme";
     saveSettings();
   });
+
+  $("themeBtn2").addEventListener("click", () => $("themeBtn").click());
 
   $("pasteBtn").addEventListener("click", async () => {
     try {
