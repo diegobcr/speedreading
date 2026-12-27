@@ -224,7 +224,7 @@
   /* a palavra marcada tem exatamente a mesma largura de uma palavra comum:
      sem negrito e sem padding extra, o destaque é só visual (box-shadow não ocupa espaço) */
   .fulltext .word { border-radius: 5px; padding: 1px 1px; cursor: pointer; transition: opacity .2s; }
-  .fulltext .word:hover { background: var(--accent-soft); }
+  @media (hover: hover) { .fulltext .word:hover { background: var(--accent-soft); } }
   .fulltext .word.read { opacity: var(--read); }
   .fulltext .word.current {
     background: var(--hl-bg);
@@ -280,6 +280,25 @@
   }
   /* no celular, letra menor que 16px faz o iPhone dar zoom ao tocar na caixa */
   @media (pointer: coarse) { textarea#input { font-size: 16px; } }
+
+  /* toque: o texto inteiro é o botão de pausar e continuar; segurar uma palavra vai até ela */
+  .fulltext { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  @media (pointer: coarse) {
+    .fulltext { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  }
+  .tap-icon, .tap-hint { position: fixed; left: 50%; pointer-events: none; opacity: 0; }
+  .tap-icon {
+    top: 50%; width: 88px; height: 88px; margin: -44px 0 0 -44px; border-radius: 50%;
+    display: grid; place-items: center; background: rgba(0,0,0,.6);
+  }
+  .tap-icon svg { width: 40px; height: 40px; fill: #fff; }
+  .tap-hint {
+    bottom: calc(64px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
+    width: max-content; max-width: calc(100% - 40px); padding: 10px 16px; border-radius: 12px;
+    background: var(--panel-2); border: 1px solid var(--border); box-shadow: var(--shadow);
+    font-size: 14px; text-align: center; transition: opacity .3s;
+  }
+  .tap-hint.show { opacity: 1; }
 </style>
 </head>
 <body>
@@ -352,6 +371,8 @@
   <!-- ============ READER ============ -->
   <section id="reader" class="hidden">
     <div class="fulltext" id="fulltext"></div>
+    <div class="tap-icon" id="tapIcon" aria-hidden="true"></div>
+    <div class="tap-hint" id="tapHint" role="status"></div>
 
     <div class="bar">
       <button class="b-btn" id="editBtn" title="Edit text (Esc)" aria-label="Edit text">←</button>
@@ -642,6 +663,7 @@ if(__exports != exports)module.exports = exports;return module.exports}));
     paint();
     // small delay then auto-play
     play();
+    showTapHint();
   }
 
   // Builds the full-text view and the token list together. Markdown text is
@@ -912,10 +934,11 @@ if(__exports != exports)module.exports = exports;return module.exports}));
     updateProgress();
   }
 
-  playBtn.addEventListener("click", () => {
+  function playOrPause() {
     if (idx >= tokens.length) { restart(); play(); }
     else togglePlay();
-  });
+  }
+  playBtn.addEventListener("click", playOrPause);
   $("backBtn").addEventListener("click", () => step(-1));
   $("fwdBtn").addEventListener("click", () => step(1));
   $("restartBtn").addEventListener("click", restart);
@@ -929,7 +952,57 @@ if(__exports != exports)module.exports = exports;return module.exports}));
     updateSetupMeta();
   });
 
-  // click a word in the full text to jump there
+  // ---------- touch: tap the text = pause / play, hold a word = jump to it ----------
+  const HOLD_MS = 450, HOLD_SLOP = 10;
+  let byTouch = false, hold = null, held = false;
+  function endHold() { if (hold) { clearTimeout(hold.timer); hold = null; } }
+  fulltext.addEventListener("pointerdown", (e) => {
+    byTouch = e.pointerType === "touch";
+    endHold();
+    if (!byTouch || !e.isPrimary) return; // a second finger is a pinch, not a hold
+    held = false;
+    const word = e.target.closest(".word");
+    if (!word) return;
+    hold = { x: e.clientX, y: e.clientY, timer: setTimeout(() => {
+      hold = null; held = true; // the click that follows the release is ignored
+      jumpTo(word);
+    }, HOLD_MS) };
+  });
+  fulltext.addEventListener("pointermove", (e) => {
+    if (hold && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > HOLD_SLOP) endHold();
+  });
+  ["pointerup", "pointercancel"].forEach((t) => fulltext.addEventListener(t, endHold));
+  fulltext.addEventListener("contextmenu", (e) => { if (byTouch) e.preventDefault(); });
+
+  const ICONS = { play: "M8 5v14l11-7z", pause: "M6 5h4v14H6zM14 5h4v14h-4z" };
+  function flashIcon() {
+    const el = $("tapIcon");
+    el.innerHTML = '<svg viewBox="0 0 24 24"><path d="' + ICONS[playing ? "play" : "pause"] + '"/></svg>';
+    el.getAnimations().forEach((a) => a.cancel());
+    el.animate({ opacity: [1, 1, 0] }, { duration: 550, easing: "ease-out" });
+  }
+  // shown only the first time someone reads on a touch screen
+  function showTapHint() {
+    if (!matchMedia("(pointer: coarse)").matches) return;
+    try {
+      if (localStorage.getItem("sr_tap_hint")) return;
+      localStorage.setItem("sr_tap_hint", "1");
+    } catch (e) { return; }
+    const el = $("tapHint");
+    el.textContent = "Tap the text to pause or play. Hold a word to jump to it.";
+    el.classList.add("show");
+    setTimeout(() => el.classList.remove("show"), 5000);
+  }
+
+  function jumpTo(el) {
+    const wasPlaying = playing;
+    pause();
+    idx = Number(el.dataset.i);
+    paint();
+    if (wasPlaying) play();
+  }
+
+  // mouse: click a word in the full text to jump there
   fulltext.addEventListener("click", (e) => {
     const link = e.target.closest("a");
     if (link) {
@@ -937,13 +1010,14 @@ if(__exports != exports)module.exports = exports;return module.exports}));
       e.preventDefault();
     }
     if (e.target.matches('input[type="checkbox"]')) e.preventDefault();
+    if (byTouch) {
+      if (held) { held = false; return; }
+      playOrPause();
+      flashIcon();
+      return;
+    }
     const el = e.target.closest(".word");
-    if (!el) return;
-    const wasPlaying = playing;
-    pause();
-    idx = Number(el.dataset.i);
-    paint();
-    if (wasPlaying) play();
+    if (el) jumpTo(el);
   });
 
   // the text box follows the window size: keep the current word in view
@@ -972,7 +1046,7 @@ if(__exports != exports)module.exports = exports;return module.exports}));
     if (reader.classList.contains("hidden")) return;     // only in reader
     switch (e.key) {
       case " ": e.preventDefault();
-        if (idx >= tokens.length) { restart(); play(); } else togglePlay(); break;
+        playOrPause(); break;
       case "ArrowLeft": e.preventDefault(); step(-1); break;
       case "ArrowRight": e.preventDefault(); step(1); break;
       case "ArrowUp": e.preventDefault(); changeSpeed(25); break;
